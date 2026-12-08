@@ -324,8 +324,12 @@ jobs:
           BARK_API: ${{ secrets.BARK_API }}
           BARK_TOKEN: ${{ secrets.BARK_TOKEN }}
           JOB_STATUS: ${{ job.status }}
-          BUILD_NAME: ${{ github.workflow }}
-          BUILD_INFO: "源码: ${{ env.WRT_SOURCE }} ${{ env.WRT_BRANCH }} @ ${{ env.WRT_HASH }} | 配置: ${{ env.WRT_CONFIG }}"
+          MODEL_LABEL: "S20P"
+          SUCCESS_WORD: "新固件已编译"
+          L1: "型号: S20P（MT7986A，无 WIFI）"
+          L2: "上游: ${{ env.WRT_SOURCE }} ${{ env.WRT_BRANCH }} @ ${{ env.WRT_HASH }}"
+          L3: "精简: 去掉 WIFI 驱动、samba4、NATMap、UPnP、AxonHub/Gecoos/WOL 管控，服务菜单仅留 HomeProxy"
+          L4: "默认: 192.168.5.1，root 空密码，Maofan 主题"
         run: |
           set -eu
           if [ -z "${BARK_API:-}" ] || [ -z "${BARK_TOKEN:-}" ]; then
@@ -338,7 +342,13 @@ jobs:
             cancelled) ICON="⚪"; TEXT="已取消" ;;
             *) ICON="⚠️"; TEXT="结束" ;;
           esac
-          jq -n --arg t "${BARK_TOKEN}" --arg title "${ICON} ${BUILD_NAME} ${TEXT}" --arg msg "${BUILD_INFO}" \
+          if [ "${JOB_STATUS}" = "success" ]; then
+            TITLE="${ICON} ${MODEL_LABEL} ${SUCCESS_WORD}"
+          else
+            TITLE="${ICON} ${MODEL_LABEL} 编译${TEXT}"
+          fi
+          MSG=$(printf '%s\n%s\n%s\n%s' "${L1}" "${L2}" "${L3}" "${L4}")
+          jq -n --arg t "${BARK_TOKEN}" --arg title "${TITLE}" --arg msg "${MSG}" \
             '{token:$t,title:$title,msg:$msg,url:"",issecure:0,sender:"GitHub Actions"}' \
             | curl -sS -m 20 -X POST "${BARK_API}" -H 'Content-Type: application/json' --data @-
           echo
