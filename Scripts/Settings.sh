@@ -28,11 +28,6 @@ sed -i "s/hostname='.*'/hostname='$WRT_NAME'/g" $CFG_FILE
 echo "CONFIG_PACKAGE_luci=y" >> ./.config
 echo "CONFIG_LUCI_LANG_zh_Hans=y" >> ./.config
 echo "CONFIG_PACKAGE_luci-theme-$WRT_THEME=y" >> ./.config
-echo "CONFIG_PACKAGE_luci-app-$WRT_THEME=y" >> ./.config
-echo "CONFIG_PACKAGE_luci-app-$WRT_THEME-config=y" >> ./.config
-#Maofan 附带组件（上游 v1.1.0 起拆包）
-[ -d ./package/maofan-data ] && echo "CONFIG_PACKAGE_maofan-data=y" >> ./.config
-[ -d ./package/maofan-stun ] && echo "CONFIG_PACKAGE_maofan-stun=y" >> ./.config
 
 #引入私有扩展配置
 if [ -f "$GITHUB_WORKSPACE/Config/PRIVATE.txt" ]; then
@@ -55,14 +50,10 @@ if [[ "${WRT_TARGET^^}" == *"QUALCOMMAX"* ]]; then
 	fi
 fi
 
-#Maofan 主题设为默认主题 + 默认中文界面
+#默认中文界面
 mkdir -p ./package/base-files/files/etc/uci-defaults
 cat > ./package/base-files/files/etc/uci-defaults/99-luci-defaults <<'UCI_EOF'
 #!/bin/sh
-[ -d /www/luci-static/maofan ] && {
-	uci -q set luci.themes.Maofan='/luci-static/maofan'
-	uci -q set luci.main.mediaurlbase='/luci-static/maofan'
-}
 uci -q set luci.main.lang='zh_cn'
 uci -q commit luci
 exit 0

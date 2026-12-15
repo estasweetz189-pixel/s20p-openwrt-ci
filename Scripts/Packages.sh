@@ -138,12 +138,3 @@ UPDATE_VERSION() {
 if [ -f "$GITHUB_WORKSPACE/Scripts/PRIVATE.sh" ]; then
 	source "$GITHUB_WORKSPACE/Scripts/PRIVATE.sh"
 fi
-
-#Maofan 主题（第三方，编译进固件并作为默认主题）
-git clone --depth=1 --single-branch --branch main "https://github.com/huladabang/luci-theme-maofan.git" ./package/maofan-theme-src
-{
-	echo "MAOFAN_SHA=$(git -C ./package/maofan-theme-src rev-parse HEAD)"
-	echo "MAOFAN_DATE=$(git -C ./package/maofan-theme-src log -1 --format=%cs)"
-} >> "${GITHUB_ENV:-/dev/null}"
-cp -rf ./package/maofan-theme-src/packages/. ./package/
-rm -rf ./package/maofan-theme-src
