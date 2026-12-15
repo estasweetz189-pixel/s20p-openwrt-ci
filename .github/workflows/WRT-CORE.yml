@@ -283,6 +283,30 @@ jobs:
             make clean -j$(nproc)
           fi
 
+      - name: Maofan theme changelog
+        if: ${{ !inputs.WRT_TEST }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cur="${MAOFAN_SHA:-unknown}"
+          prev="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=30" --jq '.[].body' 2>/dev/null | grep -oP '主题版本：\K[0-9a-f]{7,40}' | head -n1 || true)"
+          if [ "$cur" = "unknown" ]; then
+            log="- 未取到主题版本"
+          elif [ -z "$prev" ]; then
+            log="- 首次记录，无历史版本可对比"
+          elif [ "$prev" = "$cur" ]; then
+            log="- 与上一版相同，无更新"
+          else
+            log="$(gh api "repos/huladabang/luci-theme-maofan/compare/${prev}...${cur}" --jq '.commits[] | "- \(.commit.message | split("\n")[0])"' 2>/dev/null | tail -n 20 || true)"
+            [ -n "$log" ] || log="- 对比失败：${prev:0:8}...${cur:0:8}"
+          fi
+          {
+            echo 'THEME_LOG<<THEME_EOF'
+            echo "$log"
+            echo 'THEME_EOF'
+          } >> "$GITHUB_ENV"
+
       - name: Release Firmware
         uses: softprops/action-gh-release@master
         with:
@@ -306,6 +330,11 @@ jobs:
             1. 电脑网线接 S20P 的 LAN 口，浏览器打开 `http://192.168.5.1`
             2. 首次登录用户名 `root`，默认无密码
             3. 建议在 LuCI「系统 → 备份/升级」中刷入，**不要保留旧配置**
+
+            ### Maofan 主题
+            主题版本：${{env.MAOFAN_SHA}}（${{env.MAOFAN_DATE}}）
+            相较上一版的更新：
+            ${{env.THEME_LOG}}
 
             ### 构建信息
             源码：${{env.WRT_REPO}}
