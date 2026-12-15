@@ -298,7 +298,7 @@ jobs:
             ### 与上游默认构建的差异
             - **只编译一个机型**：`supergateway_s20p`，产物文件名含 `mediatek-filogic-supergateway_s20p` 与 `WIFI-NO`
             - **无 WIFI**：剔除全部 mt76 / mt7915 / mt7916 / mt7986 无线驱动与固件，以及 wpad / hostapd，设备没有无线功能
-            - **默认主题**：使用上游默认主题（bootstrap），不预装第三方主题
+            - **默认主题**：使用源码默认主题（vantage），不预装第三方主题
             - **精简插件**：移除 NAS（samba4）、管控（AxonHub / Gecoos AC / WOL Ultra）、NATMap、UPnP
             - **保留插件**：HomeProxy、Autoreboot、DiskManager、Firewall、FullConeNAT、软件包管理、Router Tool
             - **默认地址 `http://192.168.5.1`**，LAN 口 DHCP 已开启，刷机后网线直连即可进后台

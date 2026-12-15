@@ -11,7 +11,7 @@ Fork 自 [VIKINGYFY/OpenWRT-CI](https://github.com/VIKINGYFY/OpenWRT-CI)，只�
 | 配置文件 | `Config/S20P-WIFI-NO.txt`（只选这一个设备） |
 | 产物文件名 | 含 `mediatek-filogic-supergateway_s20p` 与 `WIFI-NO` |
 | 无线 | 已剔除 mt76 / mt7915 / mt7916 / mt7986 全部驱动及 wpad / hostapd，固件无 WIFI |
-| 默认主题 | 上游默认主题（bootstrap），不预装第三方主题 |
+| 默认主题 | 源码默认主题 vantage（luci-theme-vantage），不预装第三方主题 |
 | 默认地址 | `http://192.168.5.1`，LAN 口 DHCP 开启，网线直连即可进后台 |
 | 默认主机名 | `S20P`，默认语言中文 |
 
@@ -19,7 +19,7 @@ Fork 自 [VIKINGYFY/OpenWRT-CI](https://github.com/VIKINGYFY/OpenWRT-CI)，只�
 
 1. **只编一个机型**：上游 `MEDIATEK-WIFI-NO` 会同时编 `s20l / s20m / s20p / ex5700-telenor`，这里只保留 `s20p`。
 2. **无 WIFI**：沿用上游 `WIFI-NO` 的驱动剔除参数，产物带 `WIFI-NO` 标识。
-3. **默认主题保持上游 bootstrap**：不再克隆或预装第三方主题，需要时自行安装。
+3. **默认主题保持源码默认 vantage**：不再克隆或预装第三方主题，需要时自行安装。
 4. **精简插件**：去掉 NAS（samba4）、管控（AxonHub / Gecoos AC / WOL Ultra）、NATMap、UPnP；保留 HomeProxy、Autoreboot、DiskManager 等。
 5. **默认网络**：LAN 地址 `192.168.5.1/24`，dnsmasq DHCP 默认开启。
 

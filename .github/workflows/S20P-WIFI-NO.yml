@@ -26,7 +26,7 @@ jobs:
     secrets: inherit
     with:
       WRT_CONFIG: S20P-WIFI-NO
-      WRT_THEME: bootstrap
+      WRT_THEME: vantage
       WRT_NAME: S20P
       WRT_SSID: S20P
       WRT_WORD: "12345678"
