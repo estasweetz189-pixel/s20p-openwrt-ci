@@ -28,8 +28,10 @@ Fork 自 [VIKINGYFY/OpenWRT-CI](https://github.com/VIKINGYFY/OpenWRT-CI)，只�
 仓库 → Actions → 左侧选 **S20P-WIFI-NO** → `Run workflow`。
 
 - 什么都不用填，直接运行即可
-- 构建完成后会自动发布到 **Releases**，产物名形如
-  `mediatek-filogic-supergateway_s20p-squashfs-sysupgrade-*-WIFI-NO-*.bin`
+- 构建完成后会自动发布到 **Releases**，Release 只包含
+  `mediatek-filogic-supergateway_s20p-squashfs-sysupgrade-*-WIFI-NO-*.bin` 与 `sha256sums.txt`
+- `.config` 与 `.manifest` 放在本次 Run 的 **Artifacts → metadata-*** 中，保留 30 天
+- 发布前有自动验收：固件数量/机型名/体积、关键包、无无线组件、sha256 一致性，任一不通过则不出 Release
 
 ## 刷机
 

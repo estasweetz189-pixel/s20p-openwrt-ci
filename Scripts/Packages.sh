@@ -31,8 +31,15 @@ UPDATE_PACKAGE() {
 		fi
 	done
 
-	# 克隆 GitHub 仓库
-	git clone --depth=1 --single-branch --branch $PKG_BRANCH "https://github.com/$PKG_REPO.git" $REPO_PATH
+	# 克隆 GitHub 仓库（失败即中止，避免带着缺包继续编译）
+	if ! git clone --depth=1 --single-branch --branch "$PKG_BRANCH" "https://github.com/$PKG_REPO.git" "$REPO_PATH"; then
+		echo "ERROR: 克隆失败 $PKG_REPO ($PKG_BRANCH)" >&2
+		exit 1
+	fi
+	if [ ! -d "$REPO_PATH" ] || [ -z "$(ls -A "$REPO_PATH" 2>/dev/null)" ]; then
+		echo "ERROR: 克隆结果为空 $PKG_REPO" >&2
+		exit 1
+	fi
 
 	# 处理克隆的仓库
 	if [[ "$PKG_SPECIAL" == "pkg" ]]; then
@@ -138,3 +145,12 @@ UPDATE_VERSION() {
 if [ -f "$GITHUB_WORKSPACE/Scripts/PRIVATE.sh" ]; then
 	source "$GITHUB_WORKSPACE/Scripts/PRIVATE.sh"
 fi
+
+#关键包自检：缺包直接失败，避免编译到一半才发现
+for PKG in luci-app-homeproxy sing-box; do
+	if [ -z "$(find ./package -maxdepth 3 -type d -name "$PKG" -print -quit 2>/dev/null)" ]; then
+		echo "ERROR: 缺少关键包目录 $PKG" >&2
+		exit 1
+	fi
+done
+echo "Packages.sh: 关键包自检通过"

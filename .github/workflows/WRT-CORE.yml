@@ -197,6 +197,23 @@ jobs:
 
           make defconfig -j$(nproc) && make clean -j$(nproc)
 
+      - name: Verify Config
+        if: ${{ !inputs.WRT_TEST }}
+        run: |
+          set -euo pipefail
+          cd ./wrt/
+
+          DEVICE_LINE=$(grep -m1 '^CONFIG_TARGET_DEVICE_.*=y$' "$GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt" || true)
+          [ -n "$DEVICE_LINE" ] || { echo "配置文件中没有设备选择行"; exit 1; }
+          grep -qxF "$DEVICE_LINE" .config || { echo "设备未被 defconfig 选中: $DEVICE_LINE"; exit 1; }
+
+          for sym in CONFIG_PACKAGE_luci-app-homeproxy CONFIG_PACKAGE_sing-box "CONFIG_PACKAGE_luci-theme-$WRT_THEME"; do
+            grep -qxF "$sym=y" .config || { echo "关键包未启用: $sym"; exit 1; }
+          done
+
+          echo "配置校验通过：$DEVICE_LINE"
+          echo "主题：$WRT_THEME"
+
       - name: Prepare Rust Toolchain
         if: ${{ !inputs.WRT_TEST }}
         run: |
@@ -261,35 +278,83 @@ jobs:
 
       - name: Package Firmware
         run: |
-          cd ./wrt/ && mkdir ./upload/
+          set -euo pipefail
+          cd ./wrt/ && mkdir -p ./upload/ "$GITHUB_WORKSPACE/build-reports"
 
-          cp -f ./.config ./upload/Config-"$WRT_CONFIG"-"$WRT_INFO"-"$WRT_BRANCH"-"$WRT_DATE".txt
+          cp -f ./.config "$GITHUB_WORKSPACE/build-reports/Config-$WRT_CONFIG-$WRT_INFO-$WRT_BRANCH-$WRT_DATE.txt"
 
           if [[ "$WRT_TEST" != 'true' ]]; then
             echo "WRT_KVER=$(find ./bin/targets/ -type f -name "*.manifest" -exec grep -oP '^kernel - \K[\d\.]+' {} \;)" >> $GITHUB_ENV
             echo "WRT_LIST=$(find ./bin/targets/ -type f -name "*.manifest" -exec grep -oP '^luci-(app|theme)[^ ]*' {} \; | tr '\n' ' ')" >> $GITHUB_ENV
 
-            find ./bin/targets/ -iregex ".*\(buildinfo\|json\|sha256sums\|packages\)$" -exec rm -rf {} +
-
-            for FILE in $(find ./bin/targets/ -type f -iname "*$WRT_TARGET*") ; do
-              EXT=$(basename $FILE | cut -d '.' -f 2-)
-              NAME=$(basename $FILE | cut -d '.' -f 1 | grep -io "\($WRT_TARGET\).*")
-              NEW_FILE="$NAME"-"$WRT_INFO"-"$WRT_BRANCH"-"$WRT_WIFI"-"$WRT_DATE"."$EXT"
-              mv -f $FILE ./upload/$NEW_FILE
+            # 只搬运本机型固件；manifest 与 .config 留在 build-reports 作为构建产物附件
+            for FILE in $(find ./bin/targets/ -type f -iname "*$WRT_TARGET*" ! -name "*.manifest"); do
+              EXT=$(basename "$FILE" | cut -d '.' -f 2-)
+              NAME=$(basename "$FILE" | cut -d '.' -f 1 | grep -io "\($WRT_TARGET\).*")
+              NEW_FILE="$NAME-$WRT_INFO-$WRT_BRANCH-$WRT_WIFI-$WRT_DATE.$EXT"
+              mv -f "$FILE" "./upload/$NEW_FILE"
             done
 
-            find ./bin/targets/ -type f -exec mv -f {} ./upload/ \;
-            # 剔除与 S20P 无关的引导文件
-            find ./upload -maxdepth 1 -type f -name "*-bl2.bin" -delete
+            find ./bin/targets/ -type f -name "*.manifest" -exec cp -f {} "$GITHUB_WORKSPACE/build-reports/" \;
+
+            # 生成校验文件
+            ( cd ./upload && sha256sum * > sha256sums.txt )
 
             make clean -j$(nproc)
           fi
+
+      - name: Verify Firmware
+        if: ${{ !inputs.WRT_TEST }}
+        run: |
+          set -euo pipefail
+          cd ./wrt/
+
+          mapfile -t BINS < <(find ./upload -maxdepth 1 -type f -name "*.bin")
+          [ "${#BINS[@]}" -eq 1 ] || { echo "验收失败：应只有 1 个固件，实际 ${#BINS[@]} 个"; ls -l ./upload; exit 1; }
+          BIN="${BINS[0]}"
+          case "$(basename "$BIN")" in
+            *supergateway_s20p*) ;;
+            *) echo "验收失败：固件名不含目标机型 $(basename "$BIN")"; exit 1 ;;
+          esac
+
+          SIZE=$(stat -c %s "$BIN")
+          MB=$(( SIZE / 1048576 ))
+          [ "$MB" -ge 20 ] && [ "$MB" -le 80 ] || { echo "验收失败：体积异常 ${MB}MB"; exit 1; }
+
+          MAN=$(find "$GITHUB_WORKSPACE/build-reports" -maxdepth 1 -name "*.manifest" | head -1)
+          [ -n "$MAN" ] || { echo "验收失败：找不到 manifest"; exit 1; }
+
+          for pkg in luci-app-homeproxy sing-box luci-base "luci-theme-$WRT_THEME"; do
+            grep -q "^$pkg - " "$MAN" || { echo "验收失败：manifest 缺少 $pkg"; exit 1; }
+          done
+
+          if grep -qE "^(kmod-mt76|wpad|hostapd-common|kmod-mt7915|kmod-mt7916|kmod-mt7986)" "$MAN"; then
+            echo "验收失败：仍包含无线组件"
+            grep -E "^(kmod-mt76|wpad|hostapd-common|kmod-mt7915|kmod-mt7916|kmod-mt7986)" "$MAN"
+            exit 1
+          fi
+
+          ( cd ./upload && sha256sum -c sha256sums.txt >/dev/null ) || { echo "验收失败：sha256 校验不通过"; exit 1; }
+
+          echo "WRT_SHA=$(sha256sum "$BIN" | cut -c1-16)" >> $GITHUB_ENV
+          echo "验收通过：$(basename "$BIN") ${MB}MB"
+
+      - name: Upload Build Metadata
+        if: ${{ !inputs.WRT_TEST && always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: metadata-${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{github.run_attempt}}
+          path: ${{github.workspace}}/build-reports/
+          retention-days: 30
 
       - name: Release Firmware
         uses: softprops/action-gh-release@master
         with:
           tag_name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
-          files: ./wrt/upload/*.*
+          files: |
+            ./wrt/upload/*.bin
+            ./wrt/upload/sha256sums.txt
           body: |
             ## Super Gateway S20P 专用固件（无 WIFI）
 
@@ -319,6 +384,9 @@ jobs:
             登录地址：${{env.WRT_IP}}
             内核版本：${{env.WRT_KVER}}
             插件列表：${{env.WRT_LIST}}
+            SHA256（前16位）：${{env.WRT_SHA}}
+
+            固件校验：下载同目录 `sha256sums.txt`，执行 `sha256sum -c sha256sums.txt` 校验。
 
   cache-rollover:
     name: Roll cache generations
