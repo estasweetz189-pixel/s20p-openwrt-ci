@@ -273,6 +273,11 @@ jobs:
 
             find ./bin/targets/ -type f -exec mv -f {} ./upload/ \;
 
+            # 单型号配置：只保留本机固件、manifest、编译配置与本平台 bl2，剔除其他 SoC 的引导文件
+            if [[ "$WRT_CONFIG" == "S20P-WIFI-NO" ]]; then
+              find ./upload -type f ! -name 'mediatek-filogic-supergateway_s20p-*' ! -name 'mt7986-*' ! -name '*.manifest' ! -name 'Config-*.txt' -delete
+            fi
+
             make clean -j$(nproc)
           fi
 
