@@ -51,3 +51,5 @@ jobs:
       WRT_PACKAGE: ${{ inputs.PACKAGE }}
       #仅输出配置文件
       WRT_TEST: ${{ inputs.TEST || false }}
+      #版本说明
+      WRT_NOTE: "Super Gateway S20P 无 WIFI 版：已剔除 mt76/wpad/hostapd 无线组件，保留 PassWall2（sing-box 核心），默认主题 vantage。"

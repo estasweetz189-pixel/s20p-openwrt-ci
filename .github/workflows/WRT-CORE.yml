@@ -44,6 +44,9 @@ on:
         required: false
         default: false
         type: boolean
+      WRT_NOTE:
+        required: false
+        type: string
 
 env:
   GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
@@ -59,6 +62,7 @@ env:
   WRT_SOURCE: ${{inputs.WRT_SOURCE}}
   WRT_PACKAGE: ${{inputs.WRT_PACKAGE}}
   WRT_TEST: ${{inputs.WRT_TEST}}
+  WRT_NOTE: ${{inputs.WRT_NOTE}}
 
 jobs:
   core:
@@ -290,12 +294,13 @@ jobs:
 
             配置：${{env.WRT_CONFIG}}
             平台：${{env.WRT_TARGET}}
+            ${{ env.WRT_NOTE }}
 
             登录地址：${{env.WRT_IP}}
             登录密码：${{env.WRT_PW}}
 
-            WIFI名称：${{env.WRT_SSID}}
-            WIFI密码：${{env.WRT_WORD}}
+            ${{ contains(env.WRT_CONFIG, 'WIFI-NO') && 'WIFI：本固件已剔除无线驱动（WIFI-NO），无无线功能' || format('WIFI名称：{0}', env.WRT_SSID) }}
+            ${{ contains(env.WRT_CONFIG, 'WIFI-NO') && '' || format('WIFI密码：{0}', env.WRT_WORD) }}
 
             内核版本：${{env.WRT_KVER}}
             插件列表：${{env.WRT_LIST}}
