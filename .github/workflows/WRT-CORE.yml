@@ -282,10 +282,9 @@ jobs:
           tag_name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
           files: ./wrt/upload/*.*
           body: |
-            这是个平台固件包，内含多个设备！
-            请注意选择你需要的设备固件！
-            不要问，刷就完事了！
-
+            ${{ contains(env.WRT_CONFIG, 'ALL') && '这是个平台固件包，内含多个设备！' || '本固件仅包含一个设备型号，请确认型号一致后再刷。' }}
+            ${{ contains(env.WRT_CONFIG, 'ALL') && '请注意选择你需要的设备固件！' || '' }}
+            ${{ contains(env.WRT_CONFIG, 'ALL') && '不要问，刷就完事了！' || '' }}
             全系带开源硬件加速，别问了！
 
             源码：${{env.WRT_REPO}}
