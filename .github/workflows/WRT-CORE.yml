@@ -304,7 +304,7 @@ jobs:
             登录密码：${{env.WRT_PW}}
 
             ${{ contains(env.WRT_CONFIG, 'WIFI-NO') && 'WIFI：本固件已剔除无线驱动（WIFI-NO），无无线功能' || format('WIFI名称：{0}', env.WRT_SSID) }}
-            ${{ contains(env.WRT_CONFIG, 'WIFI-NO') && '' || format('WIFI密码：{0}', env.WRT_WORD) }}
+            ${{ !contains(env.WRT_CONFIG, 'WIFI-NO') && format('WIFI密码：{0}', env.WRT_WORD) || '' }}
 
             内核版本：${{env.WRT_KVER}}
             插件列表：${{env.WRT_LIST}}
